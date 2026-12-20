@@ -9,6 +9,9 @@
         <requiredProperty key="gitignore">
             <defaultValue>.gitignore</defaultValue>
         </requiredProperty>
+        <requiredProperty key="gitattributes">
+            <defaultValue>.gitattributes</defaultValue>
+        </requiredProperty>
     </requiredProperties>
 
     <fileSets>
@@ -26,10 +29,12 @@
             <directory>docs/dev-ops</directory>
             <includes>
                 <include>environment/*.yml</include>
+                <include>environment/InitEnv.java</include>
                 <!-- 不做 Velocity 过滤：Markdown 标题的 ## 会被当作 Velocity 注释 -->
                 <include>environment/README*.md</include>
                 <include>environment/redis/*.conf</include>
                 <include>environment/redis/*.acl</include>
+                <include>environment/redis/*.sh</include>
                 <include>environment/sql/*.sql</include>
             </includes>
         </fileSet>
@@ -43,6 +48,7 @@
             <directory/>
             <includes>
                 <include>__gitignore__</include>
+                <include>__gitattributes__</include>
             </includes>
         </fileSet>
     </fileSets>

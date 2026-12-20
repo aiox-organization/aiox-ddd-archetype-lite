@@ -1,38 +1,44 @@
-# 先启动 docs/dev-ops/environment 中的环境，然后在本目录执行：
-#   docker compose -p ${artifactId}-app --env-file ../environment/.env -f docker-compose-1.0.yml up -d app
-# -p 指定独立的项目名，避免与 environment 共用 .env 中的 COMPOSE_PROJECT_NAME。
-# 修改镜像名时，请同步更新 app 模块的 build.sh 和本目录的 start.sh。
+#set( $symbol_dollar = '$' )
+# 先启动 environment 并构建应用镜像。start.sh 和 stop.sh 复用此文件。
 services:
   app:
     image: aixo/${artifactId}-app:${version}
     container_name: ${artifactId}
     restart: on-failure
     ports:
-      - "8091:8091"
+      - "127.0.0.1:${symbol_dollar}{APP_PORT:-8091}:8091"
     environment:
       TZ: PRC
       SERVER_PORT: 8091
       SPRING_PROFILES_ACTIVE: prod
       APP_DB_HOST: mysql
       APP_DB_PORT: 3306
-      APP_DB_NAME: ${APP_DB_NAME}
-      APP_DB_USER: ${APP_DB_USER}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      APP_DB_NAME: ${symbol_dollar}{APP_DB_NAME:?请配置 APP_DB_NAME}
+      APP_DB_USER: ${symbol_dollar}{APP_DB_USER:?请配置 APP_DB_USER}
+      APP_DB_PASSWORD: ${symbol_dollar}{APP_DB_PASSWORD:?请配置 APP_DB_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      REDIS_USERNAME: app
+      REDIS_PASSWORD: ${symbol_dollar}{REDIS_PASSWORD:?请配置 REDIS_PASSWORD}
     volumes:
       - ./log:/data/log
     networks:
       - environment
+    healthcheck:
+      # 镜像内用 Bash 检查 Spring Boot 端口，无需安装 curl。
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8091"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
 
-# environment 中 docker compose 创建的网络（<COMPOSE_PROJECT_NAME>_my-network），应用通过它访问 mysql、redis。
-# 不能写成变量：-p 会把 COMPOSE_PROJECT_NAME 替换为本项目名。修改了 .env 中的 COMPOSE_PROJECT_NAME 时需同步修改这里。
+# -p 指定独立的应用项目名。自定义中间件项目名时可用 ENV_NETWORK 指向其网络。
 networks:
   environment:
-    name: ${rootArtifactId}_my-network
+    name: ${symbol_dollar}{ENV_NETWORK:-${artifactId}_my-network}
     external: true

@@ -1,12 +1,17 @@
-# 测试：连接 docs/dev-ops/environment 启动的 MySQL 和 Redis，默认值与其 .env.example 一致，可用同名环境变量覆盖。
+# 本机运行时从项目根目录或 app 模块目录读取 .env，系统环境变量优先。
 spring:
+  config:
+    import:
+      - "optional:file:../docs/dev-ops/environment/.env[.properties]"
+      - "optional:file:./docs/dev-ops/environment/.env[.properties]"
   datasource:
     url: jdbc:mysql://${APP_DB_HOST:127.0.0.1}:${APP_DB_PORT:13306}/${APP_DB_NAME:aixo_ddd_archetype_lite}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${APP_DB_USER:aixo_ddd}
-    password: ${APP_DB_PASSWORD:123456}
+    password: ${APP_DB_PASSWORD}
   data:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
+      username: ${REDIS_USERNAME:app}
+      password: ${REDIS_PASSWORD}
       timeout: 3s

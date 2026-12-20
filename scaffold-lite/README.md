@@ -2,7 +2,7 @@
 
 此目录构建本地 Maven Archetype `dev.aixo:aixo-ddd-archetype-lite:2.5-SNAPSHOT`。生成的工程使用 JDK 25、Spring Boot 4.2、MySQL 8.4、MyBatis，以及基于 Redis 的 Spring Cache，并带有用 Docker Compose 启动的本地 MySQL、Redis 环境。
 
-源码见 [GitHub 仓库](https://github.com/aiox-organization/aixo-ddd-archetype-lite)，模板维护方法见[根目录 README](../README.zh-CN.md)，框架教程见[小傅哥的脚手架文档](https://bugstack.cn/md/road-map/ddd-archetype-maven.html)。
+源码见 [GitHub 仓库](https://github.com/aiox-organization/aixo-ddd-archetype-lite)，模板维护方法见[根目录 README](../README.zh-CN.md)。
 
 ## 安装脚手架
 
@@ -33,14 +33,14 @@ mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-Darchety
 
 ```shell
 cd order-service/docs/dev-ops/environment
-cp .env.example .env
+java InitEnv.java
 docker compose up -d --wait
 cd ../../..
 mvn clean package
 java -jar order-service-app/target/order-service-app.jar
 ```
 
-应用 HTTP 端口为 8091。测试需要 MySQL 和 Redis，默认跳过，环境启动后执行 `mvn verify -DskipTests=false` 运行。环境的端口、账号、常用命令以及以容器运行应用的方法，见生成工程中的 `docs/dev-ops/environment/README.zh-CN.md`。
+`java InitEnv.java` 创建独立的随机密码，已有 `.env` 会保留。`dev` 和 `test` 从工程根目录或 app 模块启动时会自动加载这个文件。应用 HTTP 端口为 8091。测试需要 MySQL 和 Redis，默认跳过，环境启动后执行 `mvn verify -DskipTests=false` 运行。环境的端口、账号、常用命令以及以容器运行应用的方法，见生成工程中的 `docs/dev-ops/environment/README.zh-CN.md`。
 
 使用 IntelliJ IDEA 时，将项目 SDK 设为 JDK 25，并选择终端正在使用的 Maven 安装及本地仓库。
 
@@ -55,4 +55,4 @@ java -jar order-service-app/target/order-service-app.jar
 | `*-trigger` | HTTP、任务与消息入口，依赖 `api`、`domain` 和 `types` |
 | `*-types` | 公用常量、响应码和异常 |
 | `docs/dev-ops/environment` | 本地 MySQL、Redis 和管理界面。`.env.example` 中的项目名取 `artifactId`，库名取把 `-` 换成 `_` 的 `artifactId`，应用账号为 `app` |
-| `docs/dev-ops/app` | Compose 服务 `app` 和启动脚本使用同一镜像，例如 `aixo/order-service-app:1.0-SNAPSHOT`，并连接上述环境的 Docker 网络 |
+| `docs/dev-ops/app` | `start.sh` 和 `stop.sh` 调用 Compose 服务 `app`，使用应用镜像，例如 `aixo/order-service-app:1.0-SNAPSHOT`，并连接上述环境的 Docker 网络 |

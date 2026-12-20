@@ -1,5 +1,7 @@
 -- 应用表结构（MySQL）。app 模块不再自带建表脚本，以本文件为准。
 -- 由 MySQL 镜像在首次初始化时于 MYSQL_DATABASE（.env 中的 APP_DB_NAME）库中执行。
+-- 避免 mysql 客户端按默认的 latin1 解析中文表注释和字段注释。
+SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS employee (
     id              INT UNSIGNED NOT NULL AUTO_INCREMENT,

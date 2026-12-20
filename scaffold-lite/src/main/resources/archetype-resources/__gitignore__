@@ -39,6 +39,7 @@ build/
 
 # Application logs
 **/data/log/
+/docs/dev-ops/app/log/
 
 # Docker 本地环境凭据
 /docs/dev-ops/environment/.env

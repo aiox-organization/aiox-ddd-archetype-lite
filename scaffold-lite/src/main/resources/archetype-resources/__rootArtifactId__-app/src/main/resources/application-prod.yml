@@ -1,10 +1,5 @@
-#set( $symbol_pound = '#' )
 #set( $symbol_dollar = '$' )
-#set( $symbol_escape = '\' )
-# 生产：连接信息全部来自环境变量，不提供默认值。
-#   MySQL：APP_DB_HOST、APP_DB_PORT（默认 3306）、APP_DB_NAME、APP_DB_USER、APP_DB_PASSWORD
-#   Redis：REDIS_HOST、REDIS_PORT（默认 6379）、REDIS_PASSWORD（默认无密码）
-# docs/dev-ops/app 下的脚本会从 docs/dev-ops/environment/.env 读取账号，并连接同一 Docker 网络中的 mysql、redis 服务。
+# 容器注入连接信息。MySQL 和 Redis 端口默认分别为 3306 和 6379。
 spring:
   datasource:
     url: jdbc:mysql://${symbol_dollar}{APP_DB_HOST}:${symbol_dollar}{APP_DB_PORT:3306}/${symbol_dollar}{APP_DB_NAME}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -14,5 +9,6 @@ spring:
     redis:
       host: ${symbol_dollar}{REDIS_HOST}
       port: ${symbol_dollar}{REDIS_PORT:6379}
-      password: ${symbol_dollar}{REDIS_PASSWORD:}
+      username: ${symbol_dollar}{REDIS_USERNAME:app}
+      password: ${symbol_dollar}{REDIS_PASSWORD}
       timeout: 3s

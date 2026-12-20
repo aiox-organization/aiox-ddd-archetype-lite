@@ -1,1 +1,3 @@
-user admin on >admin allcommands allkeys
+user default off
+user app on #APP_HASH ~* +@connection +@read +@write +@transaction -@dangerous +keys
+user commander on #ADMIN_HASH ~* &* +@read +@write +@connection +@transaction +@pubsub -@dangerous +info +keys +config|get +client|list +module|list

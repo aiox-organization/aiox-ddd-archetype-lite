@@ -74,11 +74,12 @@ app
 
    ```shell
    cd docs/dev-ops/environment
-   test -f .env || cp .env.example .env
+   java InitEnv.java
    docker compose up -d --wait
+   cd ../../..
    ```
 
-   示例工程默认使用 Compose 项目名 `aixo-ddd-archetype-lite`、数据库 `aixo_ddd_archetype_lite` 和账号 `aixo_ddd`。已有 `.env` 时，请核对 `COMPOSE_PROJECT_NAME`、`APP_DB_NAME` 和 `APP_DB_USER`，保留自定义密码。切换到新项目名后，MySQL 会在新卷中建表并导入示例数据，旧卷中的数据不会自动迁移。
+   `java InitEnv.java` 为新环境生成独立随机密码，保留已有 `.env`。从旧版升级时先按[本地环境说明](docs/dev-ops/environment/README.zh-CN.md)补充两个 Redis 密码，并核对已有 MySQL 账号。默认项目名为 `aixo-ddd-archetype-lite`，库名为 `aixo_ddd_archetype_lite`，应用账号为 `aixo_ddd`。
 
 3. 在仓库根目录构建并运行（默认使用 `dev` 配置，连接上一步启动的环境）：
 
@@ -101,10 +102,10 @@ app
 
 | Spring profile | MySQL | Redis |
 |---|---|---|
-| `dev`、`test` | `127.0.0.1:13306`，库名和账号默认与 `docs/dev-ops/environment/.env.example` 一致 | `127.0.0.1:6379`，无密码 |
-| `prod` | 无默认值，需设置 `APP_DB_HOST`、`APP_DB_PORT`、`APP_DB_NAME`、`APP_DB_USER`、`APP_DB_PASSWORD` | 需设置 `REDIS_HOST`；`REDIS_PORT`（默认 `6379`）和 `REDIS_PASSWORD`（默认无密码）可选 |
+| `dev`、`test` | 默认 `127.0.0.1:13306`，本地库名和账号见 `.env` | 默认 `127.0.0.1:6379`，使用 Redis 的 `app` 账号 |
+| `prod` | 需提供 `APP_DB_HOST`、`APP_DB_NAME`、`APP_DB_USER` 和 `APP_DB_PASSWORD`，`APP_DB_PORT` 默认 `3306` | 需提供 `REDIS_HOST` 和 `REDIS_PASSWORD`，`REDIS_PORT` 默认 `6379`，`REDIS_USERNAME` 默认 `app` |
 
-这些环境变量同样可以覆盖 `dev`、`test` 的默认值。
+`dev` 和 `test` 从项目根目录或 app 模块目录启动时会加载 `docs/dev-ops/environment/.env`。环境变量优先。`APP_DB_PASSWORD` 和 `REDIS_PASSWORD` 均无内置默认值。`prod` 只读取运行时配置。
 
 ### 缓存
 
@@ -163,20 +164,20 @@ mvn clean package
 
 | 是否过滤 | 文件 |
 |---|---|
-| 过滤 | `*.java`、所有 `pom.xml`、`src/main/resources` 下的 `*.xml` 和 `*.yml`、app 模块的 `Dockerfile` 和 `build.sh`、根目录 `README.md`、`docs/dev-ops/app/*.sh`、`docs/dev-ops/app/*.yml`、`docs/dev-ops/environment/.env.example` |
-| 不过滤 | `__gitignore__`，以及 `docs/dev-ops/environment` 下的 `docker-compose.yml`、`README*.md`、`sql/*.sql`、`redis/*.conf`、`redis/*.acl` |
+| 过滤 | 模块内的 `*.java`、所有 `pom.xml`、`src/main/resources` 下的 `*.xml` 和 `*.yml`、app 模块的 `Dockerfile` 和 `build.sh`、根目录 `README.md`、`docs/dev-ops/app/*.sh`、`docs/dev-ops/app/*.yml`、`docs/dev-ops/environment/.env.example` |
+| 不过滤 | `__gitignore__`、`__gitattributes__`，以及 `docs/dev-ops/environment` 下的 `InitEnv.java`、`docker-compose.yml`、`README*.md`、`sql/*.sql`、`redis/*.conf`、`redis/*.acl` 和 `redis/*.sh` |
 
 **注意事项：**
 
 - 被过滤的文件中，`#` 开头的 Velocity 指令和 `##` 注释会被处理，已知的 `${...}` 引用会被替换。需要保留字面 `#`、`$` 时，参照现有模板使用 `${symbol_pound}`、`${symbol_dollar}`。模板 `application*.yml` 中的 Spring 占位符写作 `${symbol_dollar}{APP_DB_HOST:127.0.0.1}`。Markdown 文件因为标题使用 `##`，应放在不过滤的文件集中。
-- `.gitignore` 属于 Maven 打包时默认排除的文件，不会进入脚手架。因此它在模板中命名为 `__gitignore__`，生成工程时再重命名。
+- 模板中的 `__gitignore__` 和 `__gitattributes__` 在生成时重命名为 `.gitignore` 和 `.gitattributes`，分别用于忽略本地凭据和日志、让 Git 以 LF 检出 Shell 脚本。
 - `docs/dev-ops/environment` 两份应保持一致，只有 `.env.example` 中的 `COMPOSE_PROJECT_NAME`、`APP_DB_NAME`、`APP_DB_USER` 不同。可以用下面的命令检查：
 
   ```shell
   diff -r -x .env -x .env.example docs/dev-ops/environment scaffold-lite/src/main/resources/archetype-resources/docs/dev-ops/environment
   ```
 
-- 修改镜像名称或版本时，请同步更新 app 模块的 `build.sh`、`docs/dev-ops/app/start.sh` 和 `docs/dev-ops/app/docker-compose-1.0.yml`。测试工程的镜像为 `aixo/aixo-ddd-app:1.0.0-SNAPSHOT`。
+- 修改镜像名或版本时，同步更新 app 模块的 `build.sh` 与 `docs/dev-ops/app/docker-compose-1.0.yml`。`start.sh` 和 `stop.sh` 直接调用 Compose。测试工程的镜像为 `aixo/aixo-ddd-app:1.0.0-SNAPSHOT`。
 
 ### 验证脚手架
 
@@ -188,18 +189,18 @@ mvn clean package
 mvn -f scaffold-lite/pom.xml clean install
 cd scaffold-lite/target/test-classes/projects/basic/project/aixo-ddd
 cd docs/dev-ops/environment
-docker compose --env-file .env.example up -d --wait
+java InitEnv.java
+docker compose up -d --wait
 cd ../../..
 mvn verify -DskipTests=false
 cd docs/dev-ops/environment
-docker compose --env-file .env.example down
+docker compose down
 ```
 
-测试工程目录名取自 `artifactId`。若修改该值，请同步调整上面的 `cd` 路径。`down` 会保留 MySQL 数据卷。
+测试工程目录名取自 `artifactId`。`down` 保留 MySQL 数据卷。`mvn clean` 会清理 `target` 下的测试工程及其 `.env`，复用测试卷时需提前在 `target` 外安全保存该文件并在重新生成后恢复。
 
 ## 参考
 
-- 框架使用文档：[https://bugstack.cn/md/road-map/ddd-archetype.html](https://bugstack.cn/md/road-map/ddd-archetype.html)，此文章下还有系列 DDD 知识。
 - 从 Maven 中央仓库下载较慢时，可在 Maven 的 `settings.xml` 中配置阿里云等镜像：
 
   ```xml

@@ -1,15 +1,18 @@
-#set( $symbol_pound = '#' )
 #set( $symbol_dollar = '$' )
-#set( $symbol_escape = '\' )
-# 测试：连接 docs/dev-ops/environment 启动的 MySQL 和 Redis，默认值与其 .env.example 一致，可用同名环境变量覆盖。
+# 本机运行时从项目根目录或 app 模块目录读取 .env，系统环境变量优先。
 spring:
+  config:
+    import:
+      - "optional:file:../docs/dev-ops/environment/.env[.properties]"
+      - "optional:file:./docs/dev-ops/environment/.env[.properties]"
   datasource:
     url: jdbc:mysql://${symbol_dollar}{APP_DB_HOST:127.0.0.1}:${symbol_dollar}{APP_DB_PORT:13306}/${symbol_dollar}{APP_DB_NAME:${rootArtifactId.replace('-', '_')}}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${symbol_dollar}{APP_DB_USER:app}
-    password: ${symbol_dollar}{APP_DB_PASSWORD:123456}
+    password: ${symbol_dollar}{APP_DB_PASSWORD}
   data:
     redis:
       host: ${symbol_dollar}{REDIS_HOST:127.0.0.1}
       port: ${symbol_dollar}{REDIS_PORT:6379}
-      password: ${symbol_dollar}{REDIS_PASSWORD:}
+      username: ${symbol_dollar}{REDIS_USERNAME:app}
+      password: ${symbol_dollar}{REDIS_PASSWORD}
       timeout: 3s

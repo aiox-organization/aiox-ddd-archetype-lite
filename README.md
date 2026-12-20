@@ -74,11 +74,12 @@ app
 
    ```shell
    cd docs/dev-ops/environment
-   test -f .env || cp .env.example .env
+   java InitEnv.java
    docker compose up -d --wait
+   cd ../../..
    ```
 
-   The sample defaults to Compose project `aixo-ddd-archetype-lite`, database `aixo_ddd_archetype_lite` and user `aixo_ddd`. If you already have a `.env` file, check `COMPOSE_PROJECT_NAME`, `APP_DB_NAME` and `APP_DB_USER` and keep your custom passwords. On first use, MySQL creates tables and loads sample data in the new volume. Data from the old volume is not migrated automatically.
+   `java InitEnv.java` creates separate random passwords and preserves an existing `.env`. When upgrading, follow the [environment guide](docs/dev-ops/environment/README.md) to add the two Redis passwords and check the existing MySQL accounts. The sample defaults to project `aixo-ddd-archetype-lite`, database `aixo_ddd_archetype_lite` and user `aixo_ddd`.
 
 3. Build and run from the repository root. The default `dev` profile connects to the environment started in the previous step:
 
@@ -101,10 +102,10 @@ The Maven profile chosen at build time (`dev` by default, or `-P test` / `-P pro
 
 | Spring profile | MySQL | Redis |
 |---|---|---|
-| `dev`, `test` | `127.0.0.1:13306`; database and account default to the values in `docs/dev-ops/environment/.env.example` | `127.0.0.1:6379`, no password |
-| `prod` | No defaults; set `APP_DB_HOST`, `APP_DB_PORT`, `APP_DB_NAME`, `APP_DB_USER` and `APP_DB_PASSWORD` | Set `REDIS_HOST`; `REDIS_PORT` (default `6379`) and `REDIS_PASSWORD` (default none) are optional |
+| `dev`, `test` | Defaults to `127.0.0.1:13306` with the database and account in `.env` | Defaults to `127.0.0.1:6379` with Redis user `app` |
+| `prod` | Set `APP_DB_HOST`, `APP_DB_NAME`, `APP_DB_USER` and `APP_DB_PASSWORD`. `APP_DB_PORT` defaults to `3306` | Set `REDIS_HOST` and `REDIS_PASSWORD`. `REDIS_PORT` defaults to `6379` and `REDIS_USERNAME` to `app` |
 
-The same variables also override the `dev` and `test` defaults.
+When launched from the project root or app module, `dev` and `test` import `docs/dev-ops/environment/.env`. Environment variables take precedence. Both `APP_DB_PASSWORD` and `REDIS_PASSWORD` are required. `prod` uses runtime configuration only.
 
 ### Caching
 
@@ -163,20 +164,20 @@ The sample and generated projects each declare `maven-archetype-plugin` once in 
 
 | Filtered? | Files |
 |---|---|
-| Yes | `*.java`, every `pom.xml`, `*.xml` and `*.yml` under `src/main/resources`, the app module's `Dockerfile` and `build.sh`, the root `README.md`, `docs/dev-ops/app/*.sh`, `docs/dev-ops/app/*.yml`, `docs/dev-ops/environment/.env.example` |
-| No | `__gitignore__`, and under `docs/dev-ops/environment`: `docker-compose.yml`, `README*.md`, `sql/*.sql`, `redis/*.conf`, `redis/*.acl` |
+| Yes | `*.java` in modules, every `pom.xml`, `*.xml` and `*.yml` under `src/main/resources`, the app module's `Dockerfile` and `build.sh`, the root `README.md`, `docs/dev-ops/app/*.sh`, `docs/dev-ops/app/*.yml`, `docs/dev-ops/environment/.env.example` |
+| No | `__gitignore__`, `__gitattributes__` and the environment files `InitEnv.java`, `docker-compose.yml`, `README*.md`, `sql/*.sql`, `redis/*.conf`, `redis/*.acl` and `redis/*.sh` |
 
 **Things to watch:**
 
 - In filtered files, Velocity processes directives starting with `#` and comments starting with `##`, and replaces `${...}` references it knows. To keep a literal `#` or `$`, use `${symbol_pound}` or `${symbol_dollar}` as the existing templates do. Spring placeholders in the template's `application*.yml` are written as `${symbol_dollar}{APP_DB_HOST:127.0.0.1}`. Markdown files use `##` for headings, so keep them in an unfiltered file set.
-- Maven leaves `.gitignore` out of packages by default, so it never reaches the archetype. That's why the template names it `__gitignore__` and renames it when generating a project.
+- The generator renames `__gitignore__` and `__gitattributes__` to `.gitignore` and `.gitattributes`. These keep local secrets and logs out of Git and check out shell scripts with LF line endings.
 - The two copies of `docs/dev-ops/environment` should be identical except for `.env.example`, whose `COMPOSE_PROJECT_NAME`, `APP_DB_NAME` and `APP_DB_USER` differ. Check with:
 
   ```shell
   diff -r -x .env -x .env.example docs/dev-ops/environment scaffold-lite/src/main/resources/archetype-resources/docs/dev-ops/environment
   ```
 
-- Keep the image name and version in sync across the app module's `build.sh`, `docs/dev-ops/app/start.sh` and `docs/dev-ops/app/docker-compose-1.0.yml`. The test project uses `aixo/aixo-ddd-app:1.0.0-SNAPSHOT`.
+- Keep the image name and version in sync between the app module’s `build.sh` and `docs/dev-ops/app/docker-compose-1.0.yml`. Both `start.sh` and `stop.sh` delegate to Compose. The test project uses `aixo/aixo-ddd-app:1.0.0-SNAPSHOT`.
 
 ### Testing the archetype
 
@@ -188,18 +189,18 @@ To run the generated project's MySQL and Redis integration tests, make sure loca
 mvn -f scaffold-lite/pom.xml clean install
 cd scaffold-lite/target/test-classes/projects/basic/project/aixo-ddd
 cd docs/dev-ops/environment
-docker compose --env-file .env.example up -d --wait
+java InitEnv.java
+docker compose up -d --wait
 cd ../../..
 mvn verify -DskipTests=false
 cd docs/dev-ops/environment
-docker compose --env-file .env.example down
+docker compose down
 ```
 
-The test project directory takes its name from `artifactId`. If you change that value, update the `cd` path above. The `down` command keeps the MySQL data volume.
+The test project takes its name from `artifactId`. The `down` command keeps its MySQL volume. `mvn clean` removes the generated project and its `.env` under `target`. Before reusing that volume, save the file securely outside `target` and restore it after regeneration.
 
 ## References
 
-- Framework tutorial (in Chinese): [https://bugstack.cn/md/road-map/ddd-archetype.html](https://bugstack.cn/md/road-map/ddd-archetype.html), followed by a series of articles on DDD.
 - If downloads from Maven Central are slow, add a mirror such as Aliyun to your Maven `settings.xml`:
 
   ```xml

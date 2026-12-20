@@ -1,4 +1,4 @@
 /**
- * 任务服务，可以选择使用 Spring 默认提供的 Schedule https://bugstack.cn/md/road-map/quartz.html
+ * 定时任务入口，可使用 Spring 的任务调度功能。
  */
 package dev.aixo.trigger.job;
