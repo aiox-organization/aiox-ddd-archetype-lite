@@ -1,0 +1,1 @@
+docker stop aixo-ddd-archetype-lite

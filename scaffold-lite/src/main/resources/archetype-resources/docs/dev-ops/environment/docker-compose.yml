@@ -1,0 +1,126 @@
+# 在本目录先复制 .env.example 为 .env（cp .env.example .env），按需修改后执行 docker compose up -d --wait，
+# 命令会等到各服务健康检查通过后才返回。
+# MySQL 首次启动会创建 .env 中的 APP_DB_NAME 库和应用账号（只能访问该库），并按文件名顺序导入 sql/ 下的脚本。
+# 管理界面（phpMyAdmin、Redis Commander）属于 tools profile，默认不启动：
+#   docker compose --profile tools up -d --wait    （或在 .env 中设置 COMPOSE_PROFILES=tools）
+#   停止时同样要带上 --profile tools，否则 docker compose down 会留下这两个容器。
+# 容器名、数据卷名以 .env 中的 COMPOSE_PROJECT_NAME 为前缀，多个工程的环境可以同时存在。
+# 所有端口只绑定 127.0.0.1，局域网内其他机器无法访问；同时运行多个工程时需错开端口。
+# MySQL 数据保存在命名卷 mysql-data 中（docker compose down 不会删除，down -v 会删除并在下次启动时重新初始化）。
+#
+# MySQL:           127.0.0.1:13306（账号见 .env）
+# Redis:           127.0.0.1:6379（无密码）
+# phpMyAdmin:      http://localhost:8899/
+# Redis Commander: http://localhost:8081/（账号见 .env）
+
+# 所有服务共用的日志轮转，避免容器日志无限增长。
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# 常驻服务的公共配置。
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  mysql:
+    <<: *service
+    image: mysql:8.4.13.1
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先复制 .env.example 为 .env}
+      # 镜像首次初始化时创建该库和应用账号，并授予应用账号该库的全部权限；sql/ 下的脚本在该库中执行。
+      MYSQL_DATABASE: ${APP_DB_NAME:?请先复制 .env.example 为 .env}
+      MYSQL_USER: ${APP_DB_USER:?请先复制 .env.example 为 .env}
+      MYSQL_PASSWORD: ${APP_DB_PASSWORD:?请先复制 .env.example 为 .env}
+    networks:
+      - my-network
+    ports:
+      - "127.0.0.1:13306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -uroot -e "SELECT 1"']
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 512M
+
+  # 如需密码访问：把 ./redis/users.acl 挂载到 /usr/local/etc/redis/users.acl，
+  # 在 redis.conf 中加入 aclfile /usr/local/etc/redis/users.acl，并为 redis-admin 和应用同步配置账号密码。
+  redis:
+    <<: *service
+    image: redis:7.4.12
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf
+    environment:
+      TZ: Asia/Shanghai
+    networks:
+      - my-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # ---------- 管理界面（tools profile） ----------
+
+  # https://hub.docker.com/_/phpmyadmin
+  phpmyadmin:
+    <<: *service
+    image: phpmyadmin:5.2.3
+    profiles: ["tools"]
+    ports:
+      - "127.0.0.1:8899:80"
+    environment:
+      TZ: Asia/Shanghai
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    networks:
+      - my-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # https://github.com/joeferner/redis-commander
+  redis-admin:
+    <<: *service
+    image: ghcr.nju.edu.cn/joeferner/redis-commander:0.9.1
+    profiles: ["tools"]
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      REDIS_HOSTS: local:redis:6379
+      HTTP_USER: ${REDIS_COMMANDER_USER:?请先复制 .env.example 为 .env}
+      HTTP_PASSWORD: ${REDIS_COMMANDER_PASSWORD:?请先复制 .env.example 为 .env}
+    networks:
+      - my-network
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+
+networks:
+  my-network:
+    driver: bridge

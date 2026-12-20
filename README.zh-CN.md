@@ -1,0 +1,214 @@
+# aixo-ddd-archetype-lite：轻量 DDD 工程脚手架
+
+[English](README.md) | 简体中文
+
+本仓库提供一套基于 DDD（领域驱动设计）分层的轻量 Spring Boot 工程模板，包含两部分：
+
+- **示例工程**包含仓库根目录的 6 个模块，父工程坐标为 `dev.aixo:aixo-ddd-archetype-lite:1.0-SNAPSHOT`，Java 根包为 `dev.aixo`。可直接构建和运行，用来开发和验证模板。
+- **[Maven 脚手架](scaffold-lite/README.md)** 的坐标为 `dev.aixo:aixo-ddd-archetype-lite:2.5-SNAPSHOT`，可用一条命令生成结构相同的新工程。
+
+本地 MySQL、Redis 环境以及以容器运行应用的说明见 **[docs/dev-ops/environment/README.zh-CN.md](docs/dev-ops/environment/README.zh-CN.md)**。
+
+## 技术栈
+
+| 类别 | 选型 |
+|---|---|
+| 基础 | JDK 25、Maven 3.10.x、Spring Boot 4.2 |
+| 持久化 | MySQL 8.4、MyBatis |
+| 缓存 | Redis 7.4、Spring Data Redis、Spring Cache（`@Cacheable` 等注解） |
+| 工具 | Guava、Fastjson、Commons Lang 3、JWT（jjwt、java-jwt） |
+| 本地环境 | Docker Compose：MySQL、Redis、phpMyAdmin、Redis Commander |
+
+## 仓库结构
+
+```text
+aixo-ddd-archetype-lite
+├── aixo-ddd-archetype-lite-app               # 启动、配置、集成测试
+├── aixo-ddd-archetype-lite-trigger           # 触发层：HTTP、MQ 监听、定时任务
+├── aixo-ddd-archetype-lite-api               # 对外接口定义（DTO、统一响应）
+├── aixo-ddd-archetype-lite-domain            # 领域层：业务逻辑
+├── aixo-ddd-archetype-lite-infrastructure    # 基础设施层：数据库、缓存、外部调用
+├── aixo-ddd-archetype-lite-types             # 通用类型：常量、响应码、异常
+├── docs/dev-ops
+│   ├── environment/                          # 本地 MySQL 与 Redis，见其中的 README.zh-CN.md
+│   └── app/                                  # 以容器运行应用
+└── scaffold-lite                             # Maven 脚手架 aixo-ddd-archetype-lite
+    └── src/main/resources
+        ├── META-INF/maven/archetype-metadata.xml   # 脚手架描述：哪些文件、是否替换变量
+        └── archetype-resources/                    # 生成新工程时使用的模板文件
+```
+
+## 分层架构
+
+### 模块职责
+
+| 模块 | 职责 | 内容 | 依赖 |
+|---|---|---|---|
+| `app` | 应用入口、全局配置、各环境的配置文件 | `Application`、线程池与 Redis 缓存配置、`application-{dev,test,prod}.yml`、MyBatis Mapper、`ApiTest`、`RedisCacheTest` | trigger、infrastructure |
+| `trigger` | 使用 API 契约接收外部请求，调用领域服务 | `http/`、`listener/`、`job/` | api、domain、types |
+| `api` | 对外暴露的接口和数据对象，可单独打包给调用方 | `dto/`、`response/Response` | — |
+| `domain` | 核心业务：聚合、实体、值对象、领域服务，以及仓储和外部适配的**接口** | `domain/xxx/{model,service,adapter}` | types |
+| `infrastructure` | 实现领域层定义的接口：数据库、缓存、外部网关 | `dao/EmployeeMapper`、`dao/po`、`adapter/`、`gateway/`、`redis/` | domain |
+| `types` | 各层共用的基础类型 | `Constants`、`ResponseCode`、`AppException` | — |
+
+### 依赖关系
+
+```text
+app
+├── trigger
+│   ├── api
+│   ├── domain ──→ types
+│   └── types
+└── infrastructure ──→ domain
+```
+
+- **依赖倒置**：`domain` 只定义仓储和外部适配接口，由 `infrastructure` 实现。领域层因此不依赖 MyBatis 等具体技术，替换实现时不影响业务代码。
+- **调用方向**：`trigger` → `domain` 领域服务 → 仓储或适配接口 → `infrastructure` 实现。
+- **新增业务领域**时，可参照 `domain/xxx` 组织 `model/aggregate`、`model/entity`、`model/valobj` 和 `service`。外部接口放入 `adapter/port`，仓储接口放入 `adapter/repository`。只需要仓储接口时，也可参照 `domain/yyy/repository`。
+- **应用服务层**：模板没有提供 application/case 层。工程较大、需要编排多个领域时，可在生成工程后自行新增该模块。
+
+## 快速开始（示例工程）
+
+1. 确认工具链：`mvn -version` 应显示 Maven 3.10.x，Java 版本为 25。
+2. 启动本地 MySQL 和 Redis，参见 [docs/dev-ops/environment/README.zh-CN.md](docs/dev-ops/environment/README.zh-CN.md)：
+
+   ```shell
+   cd docs/dev-ops/environment
+   test -f .env || cp .env.example .env
+   docker compose up -d --wait
+   ```
+
+   示例工程默认使用 Compose 项目名 `aixo-ddd-archetype-lite`、数据库 `aixo_ddd_archetype_lite` 和账号 `aixo_ddd`。已有 `.env` 时，请核对 `COMPOSE_PROJECT_NAME`、`APP_DB_NAME` 和 `APP_DB_USER`，保留自定义密码。切换到新项目名后，MySQL 会在新卷中建表并导入示例数据，旧卷中的数据不会自动迁移。
+
+3. 在仓库根目录构建并运行（默认使用 `dev` 配置，连接上一步启动的环境）：
+
+   ```shell
+   mvn clean package
+   java -jar aixo-ddd-archetype-lite-app/target/aixo-ddd-archetype-lite-app.jar
+   ```
+
+   应用 HTTP 端口为 `8091`。也可以在 IDE 中直接运行 `Application`。
+
+4. 运行测试。`ApiTest` 从 MySQL 读取示例数据，`RedisCacheTest` 读写 Redis，因此测试默认跳过，构建不依赖 Docker。环境启动后执行：
+
+   ```shell
+   mvn verify -DskipTests=false
+   ```
+
+### 配置环境
+
+构建时选择的 Maven profile（默认 `dev`，或 `-P test`、`-P prod`）决定默认的 Spring profile，运行时可用 `--spring.profiles.active=...` 覆盖。
+
+| Spring profile | MySQL | Redis |
+|---|---|---|
+| `dev`、`test` | `127.0.0.1:13306`，库名和账号默认与 `docs/dev-ops/environment/.env.example` 一致 | `127.0.0.1:6379`，无密码 |
+| `prod` | 无默认值，需设置 `APP_DB_HOST`、`APP_DB_PORT`、`APP_DB_NAME`、`APP_DB_USER`、`APP_DB_PASSWORD` | 需设置 `REDIS_HOST`；`REDIS_PORT`（默认 `6379`）和 `REDIS_PASSWORD`（默认无密码）可选 |
+
+这些环境变量同样可以覆盖 `dev`、`test` 的默认值。
+
+### 缓存
+
+app 模块中的 `RedisConfig` 开启了 Spring 缓存抽象，`@Cacheable`、`@CachePut`、`@CacheEvict` 的数据保存在 Redis 中。相关配置位于 `application.yml` 的 `spring.cache.redis`：
+
+- 缓存写入 3 秒后过期（`time-to-live`），请按数据特点调整。
+- key 的格式为 `<spring.application.name>:<缓存名>::<key>`，多个应用可以共用一个 Redis。
+- 缓存值以 JSON 保存并记录类型，读取时还原为原对象。只允许读回本工程包下的类型和常用 JDK 类型（`java.lang`、`java.math`、`java.time`、`java.util`）；缓存其他类型时，在 `RedisConfig` 中加入其包名。
+
+需要直接读写 Redis 时，注入 Spring Boot 自动配置的 `StringRedisTemplate`。
+
+## 使用脚手架生成新工程
+
+### 1. 安装脚手架到本地仓库
+
+```shell
+mvn -f scaffold-lite/pom.xml clean install
+```
+
+安装时，Maven 会生成临时测试工程 `aixo-ddd` 并执行 `verify`。默认跳过需要 MySQL 和 Redis 的测试，安装脚手架无需启动 Docker。
+
+### 2. 生成工程
+
+在存放新项目的目录中执行，以下示例生成 `order-service`：
+
+```shell
+mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeCatalog=local" "-DarchetypeGroupId=dev.aixo" "-DarchetypeArtifactId=aixo-ddd-archetype-lite" "-DarchetypeVersion=2.5-SNAPSHOT" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
+cd order-service
+mvn clean package
+```
+
+| 参数 | 说明 |
+|---|---|
+| `groupId` | 新工程的 groupId |
+| `artifactId` | 新工程名，也是各模块名前缀（`order-service-app`、`order-service-domain`……） |
+| `version` | 新工程版本 |
+| `package` | Java 根包，默认与 `groupId` 相同 |
+
+### 3. 生成结果
+
+- 与示例工程相同的 6 个模块，Java 包名替换为 `package` 参数。
+- `docs/dev-ops`：本地环境和容器脚本。`.env.example` 中的 `COMPOSE_PROJECT_NAME` 取 `artifactId`，`APP_DB_NAME` 取把 `-` 换成 `_` 的 `artifactId`（`order_service`），所以多个工程的环境可以共存。应用账号为 `app`。
+- `.gitignore`，其中也忽略了 `docs/dev-ops/environment/.env`。
+- 可执行 JAR 位于 `order-service-app/target/order-service-app.jar`。
+- 在 `order-service-app` 下运行 `sh build.sh` 会构建本地镜像 `aixo/order-service-app:1.0-SNAPSHOT`。示例工程对应的镜像为 `aixo/aixo-ddd-archetype-lite-app:1.0-SNAPSHOT`。两者的 Compose 服务名均为 `app`。
+
+使用 IntelliJ IDEA 时，将项目 SDK 设为 JDK 25，并选择终端正在使用的 Maven 安装及本地仓库。更多说明见 [scaffold-lite/README.md](scaffold-lite/README.md)。
+
+## 维护脚手架
+
+示例工程和 `archetype-resources/` 是**两份需要同步维护**的文件。修改示例工程后，要把相同的改动同步到模板中，否则生成的新工程会与示例工程不一致。
+
+示例工程和生成工程各自在根 POM 中声明 `maven-archetype-plugin`，子模块无需重复配置。只有显式调用 `archetype:create-from-project` 才会从工程提取模板。常规构建不会改写 `scaffold-lite` 中的文件。
+
+**模板变量**：被过滤（filtered）的文件会经过 Velocity 处理，`${artifactId}`、`${rootArtifactId}`、`${version}`、`${package}` 等会被替换。是否过滤由 `archetype-metadata.xml` 决定：
+
+| 是否过滤 | 文件 |
+|---|---|
+| 过滤 | `*.java`、所有 `pom.xml`、`src/main/resources` 下的 `*.xml` 和 `*.yml`、app 模块的 `Dockerfile` 和 `build.sh`、根目录 `README.md`、`docs/dev-ops/app/*.sh`、`docs/dev-ops/app/*.yml`、`docs/dev-ops/environment/.env.example` |
+| 不过滤 | `__gitignore__`，以及 `docs/dev-ops/environment` 下的 `docker-compose.yml`、`README*.md`、`sql/*.sql`、`redis/*.conf`、`redis/*.acl` |
+
+**注意事项：**
+
+- 被过滤的文件中，`#` 开头的 Velocity 指令和 `##` 注释会被处理，已知的 `${...}` 引用会被替换。需要保留字面 `#`、`$` 时，参照现有模板使用 `${symbol_pound}`、`${symbol_dollar}`。模板 `application*.yml` 中的 Spring 占位符写作 `${symbol_dollar}{APP_DB_HOST:127.0.0.1}`。Markdown 文件因为标题使用 `##`，应放在不过滤的文件集中。
+- `.gitignore` 属于 Maven 打包时默认排除的文件，不会进入脚手架。因此它在模板中命名为 `__gitignore__`，生成工程时再重命名。
+- `docs/dev-ops/environment` 两份应保持一致，只有 `.env.example` 中的 `COMPOSE_PROJECT_NAME`、`APP_DB_NAME`、`APP_DB_USER` 不同。可以用下面的命令检查：
+
+  ```shell
+  diff -r -x .env -x .env.example docs/dev-ops/environment scaffold-lite/src/main/resources/archetype-resources/docs/dev-ops/environment
+  ```
+
+- 修改镜像名称或版本时，请同步更新 app 模块的 `build.sh`、`docs/dev-ops/app/start.sh` 和 `docs/dev-ops/app/docker-compose-1.0.yml`。测试工程的镜像为 `aixo/aixo-ddd-app:1.0.0-SNAPSHOT`。
+
+### 验证脚手架
+
+[`archetype.properties`](scaffold-lite/src/test/resources/projects/basic/archetype.properties) 只配置 `basic` 测试工程的 Maven 坐标 `dev.aixo:aixo-ddd:1.0.0-SNAPSHOT` 和 Java 根包 `dev.aixo.scaffold`。[`goal.txt`](scaffold-lite/src/test/resources/projects/basic/goal.txt) 指定生成后执行 `verify`。使用 `archetype:generate` 创建新项目时，坐标和包名由生成命令指定。
+
+要运行测试工程的 MySQL 和 Redis 集成测试，请先确认本机端口 `13306` 和 `6379` 空闲，再从仓库根目录执行以下命令。
+
+```shell
+mvn -f scaffold-lite/pom.xml clean install
+cd scaffold-lite/target/test-classes/projects/basic/project/aixo-ddd
+cd docs/dev-ops/environment
+docker compose --env-file .env.example up -d --wait
+cd ../../..
+mvn verify -DskipTests=false
+cd docs/dev-ops/environment
+docker compose --env-file .env.example down
+```
+
+测试工程目录名取自 `artifactId`。若修改该值，请同步调整上面的 `cd` 路径。`down` 会保留 MySQL 数据卷。
+
+## 参考
+
+- 框架使用文档：[https://bugstack.cn/md/road-map/ddd-archetype.html](https://bugstack.cn/md/road-map/ddd-archetype.html)，此文章下还有系列 DDD 知识。
+- 从 Maven 中央仓库下载较慢时，可在 Maven 的 `settings.xml` 中配置阿里云等镜像：
+
+  ```xml
+  <mirrors>
+    <mirror>
+      <id>alimaven</id>
+      <mirrorOf>central</mirrorOf>
+      <name>aliyun maven</name>
+      <url>https://maven.aliyun.com/nexus/content/repositories/central/</url>
+    </mirror>
+  </mirrors>
+  ```

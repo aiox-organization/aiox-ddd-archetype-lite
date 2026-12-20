@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: aixo-ddd-archetype-lite-app
+  profiles:
+    default: '@profileActive@'
+  # MySQL 由 docs/dev-ops/environment 提供，表结构和示例数据见其中的 sql/；连接地址和账号在各环境配置中设置。
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 5000
+  # Redis 由 docs/dev-ops/environment 提供，连接地址在各环境配置中设置（spring.data.redis）。
+  cache:
+    type: redis
+    redis:
+      # 写入 3 秒后过期，按需调整
+      time-to-live: 3s
+      # 多个工程共用一个 Redis 时用应用名区分 key，完整 key 为 <应用名>:<缓存名>::<key>
+      key-prefix: '${spring.application.name}:'
+
+server:
+  port: 8091
+
+mybatis:
+  mapper-locations: classpath:/mybatis/mapper/*.xml
+  config-location: classpath:/mybatis/config/mybatis-config.xml
+
+thread:
+  pool:
+    executor:
+      config:
+        core-pool-size: 20
+        max-pool-size: 50
+        keep-alive-time: 5000
+        block-queue-size: 5000
+        policy: CallerRunsPolicy
