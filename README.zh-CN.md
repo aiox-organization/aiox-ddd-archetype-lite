@@ -5,7 +5,7 @@
 本仓库提供一套基于 DDD（领域驱动设计）分层的轻量 Spring Boot 工程模板，包含两部分：
 
 - **示例工程**包含仓库根目录的 6 个模块，父工程坐标为 `dev.aiox:aiox-ddd-archetype-lite:1.0-SNAPSHOT`，Java 根包为 `dev.aiox`。可直接构建和运行，用来开发和验证模板。
-- **[Maven 脚手架](scaffold-lite/README.md)** 的坐标为 `dev.aiox:aiox-ddd-archetype-lite:2.5-SNAPSHOT`，可用一条命令生成结构相同的新工程。
+- **[Maven 脚手架](scaffold-lite/README.md)** 的坐标为 `dev.aiox:aiox-ddd-archetype-lite:1.0`，可用一条命令生成结构相同的新工程。
 
 本地 MySQL、Redis 环境以及以容器运行应用的说明见 **[docs/dev-ops/environment/README.zh-CN.md](docs/dev-ops/environment/README.zh-CN.md)**。
 
@@ -119,23 +119,15 @@ app 模块中的 `RedisConfig` 开启了 Spring 缓存抽象，`@Cacheable`、`@
 
 ## 使用脚手架生成新工程
 
-### 1. 安装脚手架到本地仓库
+在存放新项目的目录中执行以下命令。Maven 会从 [Maven Central](https://central.sonatype.com/artifact/dev.aiox/aiox-ddd-archetype-lite/1.0) 获取脚手架，生成 `order-service`。
 
 ```shell
-mvn -f scaffold-lite/pom.xml clean install
-```
-
-安装时，Maven 会生成临时测试工程 `aiox-ddd` 并执行 `verify`。默认跳过需要 MySQL 和 Redis 的测试，安装脚手架无需启动 Docker。
-
-### 2. 生成工程
-
-在存放新项目的目录中执行，以下示例生成 `order-service`：
-
-```shell
-mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeCatalog=local" "-DarchetypeGroupId=dev.aiox" "-DarchetypeArtifactId=aiox-ddd-archetype-lite" "-DarchetypeVersion=2.5-SNAPSHOT" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
+mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeGroupId=dev.aiox" "-DarchetypeArtifactId=aiox-ddd-archetype-lite" "-DarchetypeVersion=1.0" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
 cd order-service
 mvn clean package
 ```
+
+若看到 `Archetype not found in any catalog`，Maven 会按命令中的完整坐标继续从 Central 下载。生成命令显示 `BUILD SUCCESS` 即可，无需手动安装脚手架。
 
 | 参数 | 说明 |
 |---|---|
@@ -144,7 +136,7 @@ mvn clean package
 | `version` | 新工程版本 |
 | `package` | Java 根包，默认与 `groupId` 相同 |
 
-### 3. 生成结果
+### 生成结果
 
 - 与示例工程相同的 6 个模块，Java 包名替换为 `package` 参数。
 - `docs/dev-ops`：本地环境和容器脚本。`.env.example` 中的 `COMPOSE_PROJECT_NAME` 取 `artifactId`，`APP_DB_NAME` 取把 `-` 换成 `_` 的 `artifactId`（`order_service`），所以多个工程的环境可以共存。应用账号为 `app`。
@@ -181,12 +173,14 @@ mvn clean package
 
 ### 验证脚手架
 
+在仓库根目录执行 `mvn -f scaffold-lite/pom.xml clean verify`，即可生成并构建六模块测试工程。默认跳过 MySQL 和 Redis 集成测试，无需启动 Docker。要试用本地修改，可将 `verify` 改为 `install`，再给生成命令加上 `"-DarchetypeCatalog=local"`。开发期间请使用单独的快照版本，避免本地安装覆盖从 Central 下载的正式版。
+
 [`archetype.properties`](scaffold-lite/src/test/resources/projects/basic/archetype.properties) 只配置 `basic` 测试工程的 Maven 坐标 `dev.aiox:aiox-ddd:1.0.0-SNAPSHOT` 和 Java 根包 `dev.aiox.scaffold`。[`goal.txt`](scaffold-lite/src/test/resources/projects/basic/goal.txt) 指定生成后执行 `verify`。使用 `archetype:generate` 创建新项目时，坐标和包名由生成命令指定。
 
 要运行测试工程的 MySQL 和 Redis 集成测试，请先确认本机端口 `13306` 和 `6379` 空闲，再从仓库根目录执行以下命令。
 
 ```shell
-mvn -f scaffold-lite/pom.xml clean install
+mvn -f scaffold-lite/pom.xml clean verify
 cd scaffold-lite/target/test-classes/projects/basic/project/aiox-ddd
 cd docs/dev-ops/environment
 java InitEnv.java
@@ -198,6 +192,19 @@ docker compose down
 ```
 
 测试工程目录名取自 `artifactId`。`down` 保留 MySQL 数据卷。`mvn clean` 会清理 `target` 下的测试工程及其 `.env`，复用测试卷时需提前在 `target` 外安全保存该文件并在重新生成后恢复。
+
+### 发布到 Maven Central
+
+只发布 `scaffold-lite/pom.xml`。每次发布选用未使用过的正式版本，并同步更新生成命令中的 `archetypeVersion`。示例工程和生成项目的版本独立管理。版本 `1.0` 的[签名公钥](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xcdd5bedfb6f108ffc9d760732bb0c632d09c6a91)指纹为 `CDD5BEDFB6F108FFC9D760732BB0C632D09C6A91`。
+
+配置好 [Maven GPG 签名](https://maven.apache.org/plugins/maven-gpg-plugin/sign-mojo.html) 后，在仓库根目录打包。私钥和口令应保存在仓库外。`release` 默认只生成带签名和校验值的发布包，跳过上传。
+
+```shell
+mvn -f scaffold-lite/pom.xml -Prelease clean deploy
+jar --create --file scaffold-lite/target/central-publishing/aiox-central.zip --no-manifest -C scaffold-lite/target/central-staging dev
+```
+
+第二条命令保证 ZIP 内的路径使用 `/`，适用于 Windows。检查 `aiox-central.zip` 只包含目标版本后，上传到 [Central Portal](https://central.sonatype.com/publishing/deployments)。校验通过后手动确认发布，已发布版本无法覆盖。
 
 ## 参考
 

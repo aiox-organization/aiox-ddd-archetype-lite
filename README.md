@@ -5,7 +5,7 @@ English | [简体中文](README.zh-CN.md)
 This repository provides a lightweight Spring Boot project template organised into DDD (domain-driven design) layers. It has two parts:
 
 - **The sample project** has six modules at the repository root. Its parent coordinates are `dev.aiox:aiox-ddd-archetype-lite:1.0-SNAPSHOT` and its Java base package is `dev.aiox`. You can build and run it to develop and test the template.
-- **The [Maven archetype](scaffold-lite/README.md)** has the coordinates `dev.aiox:aiox-ddd-archetype-lite:2.5-SNAPSHOT`. One command generates a new project with the same structure.
+- **The [Maven archetype](scaffold-lite/README.md)** has the coordinates `dev.aiox:aiox-ddd-archetype-lite:1.0`. One command generates a new project with the same structure.
 
 For the local MySQL and Redis environment, and for running the app as a container, see **[docs/dev-ops/environment/README.md](docs/dev-ops/environment/README.md)**.
 
@@ -119,23 +119,15 @@ To read and write Redis directly, inject the `StringRedisTemplate` that Spring B
 
 ## Generating a new project with the archetype
 
-### 1. Install the archetype into your local repository
+Run this in the directory that will hold the new project. Maven resolves the archetype from [Maven Central](https://central.sonatype.com/artifact/dev.aiox/aiox-ddd-archetype-lite/1.0). The example generates `order-service`.
 
 ```shell
-mvn -f scaffold-lite/pom.xml clean install
-```
-
-During installation, Maven generates a temporary test project called `aiox-ddd` and runs `verify`. The MySQL and Redis tests are skipped by default, so you can install the archetype without Docker.
-
-### 2. Generate the project
-
-Run this in the directory that will hold the new project. The example generates `order-service`:
-
-```shell
-mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeCatalog=local" "-DarchetypeGroupId=dev.aiox" "-DarchetypeArtifactId=aiox-ddd-archetype-lite" "-DarchetypeVersion=2.5-SNAPSHOT" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
+mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeGroupId=dev.aiox" "-DarchetypeArtifactId=aiox-ddd-archetype-lite" "-DarchetypeVersion=1.0" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
 cd order-service
 mvn clean package
 ```
+
+If you see `Archetype not found in any catalog`, Maven uses the full coordinates in the command to download the archetype from Central. A successful generation ends with `BUILD SUCCESS` and requires no local installation.
 
 | Parameter | Meaning |
 |---|---|
@@ -144,7 +136,7 @@ mvn clean package
 | `version` | The new project's version |
 | `package` | Java root package; defaults to the `groupId` |
 
-### 3. What you get
+### What you get
 
 - The same six modules as the sample project, with Java packages renamed to the `package` parameter.
 - `docs/dev-ops`: the local environment and container scripts. In `.env.example`, `COMPOSE_PROJECT_NAME` is the `artifactId`, and `APP_DB_NAME` is the `artifactId` with `-` replaced by `_` (`order_service`), so several projects' environments can coexist. The app account is `app`.
@@ -181,12 +173,14 @@ The sample and generated projects each declare `maven-archetype-plugin` once in 
 
 ### Testing the archetype
 
+Run `mvn -f scaffold-lite/pom.xml clean verify` from the repository root to generate and build the six-module test project. The MySQL and Redis tests are skipped by default, so Docker is optional. To try local changes, replace `verify` with `install` and add `"-DarchetypeCatalog=local"` to the generation command. Use a separate snapshot version for development so a local install cannot replace the downloaded release.
+
 [`archetype.properties`](scaffold-lite/src/test/resources/projects/basic/archetype.properties) sets the Maven coordinates `dev.aiox:aiox-ddd:1.0.0-SNAPSHOT` and Java base package `dev.aiox.scaffold` for the `basic` test project only. [`goal.txt`](scaffold-lite/src/test/resources/projects/basic/goal.txt) tells Maven to run `verify` after generation. When you create a project with `archetype:generate`, the command supplies its coordinates and package.
 
 To run the generated project's MySQL and Redis integration tests, make sure local ports `13306` and `6379` are free, then run these commands from the repository root.
 
 ```shell
-mvn -f scaffold-lite/pom.xml clean install
+mvn -f scaffold-lite/pom.xml clean verify
 cd scaffold-lite/target/test-classes/projects/basic/project/aiox-ddd
 cd docs/dev-ops/environment
 java InitEnv.java
@@ -198,6 +192,19 @@ docker compose down
 ```
 
 The test project takes its name from `artifactId`. The `down` command keeps its MySQL volume. `mvn clean` removes the generated project and its `.env` under `target`. Before reusing that volume, save the file securely outside `target` and restore it after regeneration.
+
+### Publishing to Maven Central
+
+Publish only `scaffold-lite/pom.xml`. Choose a new release version and update `archetypeVersion` in the generation examples. The sample and generated projects have independent versions. The [public signing key for 1.0](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xcdd5bedfb6f108ffc9d760732bb0c632d09c6a91) has fingerprint `CDD5BEDFB6F108FFC9D760732BB0C632D09C6A91`.
+
+Configure [Maven GPG signing](https://maven.apache.org/plugins/maven-gpg-plugin/sign-mojo.html) and keep the private key and passphrase outside the repository. Run these commands from the repository root. The `release` profile builds a signed bundle with checksums and skips upload by default.
+
+```shell
+mvn -f scaffold-lite/pom.xml -Prelease clean deploy
+jar --create --file scaffold-lite/target/central-publishing/aiox-central.zip --no-manifest -C scaffold-lite/target/central-staging dev
+```
+
+The second command ensures ZIP paths use `/` on Windows. Check that `aiox-central.zip` contains only the intended version, then upload it to the [Central Portal](https://central.sonatype.com/publishing/deployments). After validation, confirm publication manually. Published versions cannot be overwritten.
 
 ## References
 
