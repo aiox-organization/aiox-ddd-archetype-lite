@@ -1,11 +1,11 @@
-# aixo-ddd-archetype-lite：轻量 DDD 工程脚手架
+# aiox-ddd-archetype-lite：轻量 DDD 工程脚手架
 
 [English](README.md) | 简体中文
 
 本仓库提供一套基于 DDD（领域驱动设计）分层的轻量 Spring Boot 工程模板，包含两部分：
 
-- **示例工程**包含仓库根目录的 6 个模块，父工程坐标为 `dev.aixo:aixo-ddd-archetype-lite:1.0-SNAPSHOT`，Java 根包为 `dev.aixo`。可直接构建和运行，用来开发和验证模板。
-- **[Maven 脚手架](scaffold-lite/README.md)** 的坐标为 `dev.aixo:aixo-ddd-archetype-lite:2.5-SNAPSHOT`，可用一条命令生成结构相同的新工程。
+- **示例工程**包含仓库根目录的 6 个模块，父工程坐标为 `dev.aiox:aiox-ddd-archetype-lite:1.0-SNAPSHOT`，Java 根包为 `dev.aiox`。可直接构建和运行，用来开发和验证模板。
+- **[Maven 脚手架](scaffold-lite/README.md)** 的坐标为 `dev.aiox:aiox-ddd-archetype-lite:2.5-SNAPSHOT`，可用一条命令生成结构相同的新工程。
 
 本地 MySQL、Redis 环境以及以容器运行应用的说明见 **[docs/dev-ops/environment/README.zh-CN.md](docs/dev-ops/environment/README.zh-CN.md)**。
 
@@ -22,17 +22,17 @@
 ## 仓库结构
 
 ```text
-aixo-ddd-archetype-lite
-├── aixo-ddd-archetype-lite-app               # 启动、配置、集成测试
-├── aixo-ddd-archetype-lite-trigger           # 触发层：HTTP、MQ 监听、定时任务
-├── aixo-ddd-archetype-lite-api               # 对外接口定义（DTO、统一响应）
-├── aixo-ddd-archetype-lite-domain            # 领域层：业务逻辑
-├── aixo-ddd-archetype-lite-infrastructure    # 基础设施层：数据库、缓存、外部调用
-├── aixo-ddd-archetype-lite-types             # 通用类型：常量、响应码、异常
+aiox-ddd-archetype-lite
+├── aiox-ddd-archetype-lite-app               # 启动、配置、集成测试
+├── aiox-ddd-archetype-lite-trigger           # 触发层：HTTP、MQ 监听、定时任务
+├── aiox-ddd-archetype-lite-api               # 对外接口定义（DTO、统一响应）
+├── aiox-ddd-archetype-lite-domain            # 领域层：业务逻辑
+├── aiox-ddd-archetype-lite-infrastructure    # 基础设施层：数据库、缓存、外部调用
+├── aiox-ddd-archetype-lite-types             # 通用类型：常量、响应码、异常
 ├── docs/dev-ops
 │   ├── environment/                          # 本地 MySQL 与 Redis，见其中的 README.zh-CN.md
 │   └── app/                                  # 以容器运行应用
-└── scaffold-lite                             # Maven 脚手架 aixo-ddd-archetype-lite
+└── scaffold-lite                             # Maven 脚手架 aiox-ddd-archetype-lite
     └── src/main/resources
         ├── META-INF/maven/archetype-metadata.xml   # 脚手架描述：哪些文件、是否替换变量
         └── archetype-resources/                    # 生成新工程时使用的模板文件
@@ -79,13 +79,13 @@ app
    cd ../../..
    ```
 
-   `java InitEnv.java` 为新环境生成独立随机密码，保留已有 `.env`。从旧版升级时先按[本地环境说明](docs/dev-ops/environment/README.zh-CN.md)补充两个 Redis 密码，并核对已有 MySQL 账号。默认项目名为 `aixo-ddd-archetype-lite`，库名为 `aixo_ddd_archetype_lite`，应用账号为 `aixo_ddd`。
+   `java InitEnv.java` 为新环境生成独立随机密码，保留已有 `.env`。从旧版升级时先按[本地环境说明](docs/dev-ops/environment/README.zh-CN.md)补充两个 Redis 密码，并核对已有 MySQL 账号。默认项目名为 `aiox-ddd-archetype-lite`，库名为 `aiox_ddd_archetype_lite`，应用账号为 `aiox_ddd`。
 
 3. 在仓库根目录构建并运行（默认使用 `dev` 配置，连接上一步启动的环境）：
 
    ```shell
    mvn clean package
-   java -jar aixo-ddd-archetype-lite-app/target/aixo-ddd-archetype-lite-app.jar
+   java -jar aiox-ddd-archetype-lite-app/target/aiox-ddd-archetype-lite-app.jar
    ```
 
    应用 HTTP 端口为 `8091`。也可以在 IDE 中直接运行 `Application`。
@@ -125,14 +125,14 @@ app 模块中的 `RedisConfig` 开启了 Spring 缓存抽象，`@Cacheable`、`@
 mvn -f scaffold-lite/pom.xml clean install
 ```
 
-安装时，Maven 会生成临时测试工程 `aixo-ddd` 并执行 `verify`。默认跳过需要 MySQL 和 Redis 的测试，安装脚手架无需启动 Docker。
+安装时，Maven 会生成临时测试工程 `aiox-ddd` 并执行 `verify`。默认跳过需要 MySQL 和 Redis 的测试，安装脚手架无需启动 Docker。
 
 ### 2. 生成工程
 
 在存放新项目的目录中执行，以下示例生成 `order-service`：
 
 ```shell
-mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeCatalog=local" "-DarchetypeGroupId=dev.aixo" "-DarchetypeArtifactId=aixo-ddd-archetype-lite" "-DarchetypeVersion=2.5-SNAPSHOT" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
+mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeCatalog=local" "-DarchetypeGroupId=dev.aiox" "-DarchetypeArtifactId=aiox-ddd-archetype-lite" "-DarchetypeVersion=2.5-SNAPSHOT" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
 cd order-service
 mvn clean package
 ```
@@ -150,7 +150,7 @@ mvn clean package
 - `docs/dev-ops`：本地环境和容器脚本。`.env.example` 中的 `COMPOSE_PROJECT_NAME` 取 `artifactId`，`APP_DB_NAME` 取把 `-` 换成 `_` 的 `artifactId`（`order_service`），所以多个工程的环境可以共存。应用账号为 `app`。
 - `.gitignore`，其中也忽略了 `docs/dev-ops/environment/.env`。
 - 可执行 JAR 位于 `order-service-app/target/order-service-app.jar`。
-- 在 `order-service-app` 下运行 `sh build.sh` 会构建本地镜像 `aixo/order-service-app:1.0-SNAPSHOT`。示例工程对应的镜像为 `aixo/aixo-ddd-archetype-lite-app:1.0-SNAPSHOT`。两者的 Compose 服务名均为 `app`。
+- 在 `order-service-app` 下运行 `sh build.sh` 会构建本地镜像 `aiox/order-service-app:1.0-SNAPSHOT`。示例工程对应的镜像为 `aiox/aiox-ddd-archetype-lite-app:1.0-SNAPSHOT`。两者的 Compose 服务名均为 `app`。
 
 使用 IntelliJ IDEA 时，将项目 SDK 设为 JDK 25，并选择终端正在使用的 Maven 安装及本地仓库。更多说明见 [scaffold-lite/README.md](scaffold-lite/README.md)。
 
@@ -177,17 +177,17 @@ mvn clean package
   diff -r -x .env -x .env.example docs/dev-ops/environment scaffold-lite/src/main/resources/archetype-resources/docs/dev-ops/environment
   ```
 
-- 修改镜像名或版本时，同步更新 app 模块的 `build.sh` 与 `docs/dev-ops/app/docker-compose-1.0.yml`。`start.sh` 和 `stop.sh` 直接调用 Compose。测试工程的镜像为 `aixo/aixo-ddd-app:1.0.0-SNAPSHOT`。
+- 修改镜像名或版本时，同步更新 app 模块的 `build.sh` 与 `docs/dev-ops/app/docker-compose-1.0.yml`。`start.sh` 和 `stop.sh` 直接调用 Compose。测试工程的镜像为 `aiox/aiox-ddd-app:1.0.0-SNAPSHOT`。
 
 ### 验证脚手架
 
-[`archetype.properties`](scaffold-lite/src/test/resources/projects/basic/archetype.properties) 只配置 `basic` 测试工程的 Maven 坐标 `dev.aixo:aixo-ddd:1.0.0-SNAPSHOT` 和 Java 根包 `dev.aixo.scaffold`。[`goal.txt`](scaffold-lite/src/test/resources/projects/basic/goal.txt) 指定生成后执行 `verify`。使用 `archetype:generate` 创建新项目时，坐标和包名由生成命令指定。
+[`archetype.properties`](scaffold-lite/src/test/resources/projects/basic/archetype.properties) 只配置 `basic` 测试工程的 Maven 坐标 `dev.aiox:aiox-ddd:1.0.0-SNAPSHOT` 和 Java 根包 `dev.aiox.scaffold`。[`goal.txt`](scaffold-lite/src/test/resources/projects/basic/goal.txt) 指定生成后执行 `verify`。使用 `archetype:generate` 创建新项目时，坐标和包名由生成命令指定。
 
 要运行测试工程的 MySQL 和 Redis 集成测试，请先确认本机端口 `13306` 和 `6379` 空闲，再从仓库根目录执行以下命令。
 
 ```shell
 mvn -f scaffold-lite/pom.xml clean install
-cd scaffold-lite/target/test-classes/projects/basic/project/aixo-ddd
+cd scaffold-lite/target/test-classes/projects/basic/project/aiox-ddd
 cd docs/dev-ops/environment
 java InitEnv.java
 docker compose up -d --wait

@@ -2,6 +2,6 @@
 set -eu
 cd "$(dirname "$0")"
 
-docker compose -p aixo-ddd-archetype-lite-app --env-file ../environment/.env \
+docker compose -p aiox-ddd-archetype-lite-app --env-file ../environment/.env \
     -f docker-compose-1.0.yml up -d --wait --wait-timeout 90 app
-echo "应用容器已就绪。查看日志可执行 docker logs -f aixo-ddd-archetype-lite"
+echo "应用容器已就绪。查看日志可执行 docker logs -f aiox-ddd-archetype-lite"

@@ -2,7 +2,7 @@
 # 先启动 environment 并构建应用镜像。start.sh 和 stop.sh 复用此文件。
 services:
   app:
-    image: aixo/${artifactId}-app:${version}
+    image: aiox/${artifactId}-app:${version}
     container_name: ${artifactId}
     restart: on-failure
     ports:

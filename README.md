@@ -1,11 +1,11 @@
-# aixo-ddd-archetype-lite: lightweight DDD project scaffold
+# aiox-ddd-archetype-lite: lightweight DDD project scaffold
 
 English | [简体中文](README.zh-CN.md)
 
 This repository provides a lightweight Spring Boot project template organised into DDD (domain-driven design) layers. It has two parts:
 
-- **The sample project** has six modules at the repository root. Its parent coordinates are `dev.aixo:aixo-ddd-archetype-lite:1.0-SNAPSHOT` and its Java base package is `dev.aixo`. You can build and run it to develop and test the template.
-- **The [Maven archetype](scaffold-lite/README.md)** has the coordinates `dev.aixo:aixo-ddd-archetype-lite:2.5-SNAPSHOT`. One command generates a new project with the same structure.
+- **The sample project** has six modules at the repository root. Its parent coordinates are `dev.aiox:aiox-ddd-archetype-lite:1.0-SNAPSHOT` and its Java base package is `dev.aiox`. You can build and run it to develop and test the template.
+- **The [Maven archetype](scaffold-lite/README.md)** has the coordinates `dev.aiox:aiox-ddd-archetype-lite:2.5-SNAPSHOT`. One command generates a new project with the same structure.
 
 For the local MySQL and Redis environment, and for running the app as a container, see **[docs/dev-ops/environment/README.md](docs/dev-ops/environment/README.md)**.
 
@@ -22,17 +22,17 @@ For the local MySQL and Redis environment, and for running the app as a containe
 ## Repository layout
 
 ```text
-aixo-ddd-archetype-lite
-├── aixo-ddd-archetype-lite-app               # Startup, configuration, integration test
-├── aixo-ddd-archetype-lite-trigger           # Trigger layer: HTTP, MQ listeners, scheduled jobs
-├── aixo-ddd-archetype-lite-api               # Public interface definitions (DTOs, standard response)
-├── aixo-ddd-archetype-lite-domain            # Domain layer: business logic
-├── aixo-ddd-archetype-lite-infrastructure    # Infrastructure layer: database, cache, external calls
-├── aixo-ddd-archetype-lite-types             # Shared types: constants, response codes, exceptions
+aiox-ddd-archetype-lite
+├── aiox-ddd-archetype-lite-app               # Startup, configuration, integration test
+├── aiox-ddd-archetype-lite-trigger           # Trigger layer: HTTP, MQ listeners, scheduled jobs
+├── aiox-ddd-archetype-lite-api               # Public interface definitions (DTOs, standard response)
+├── aiox-ddd-archetype-lite-domain            # Domain layer: business logic
+├── aiox-ddd-archetype-lite-infrastructure    # Infrastructure layer: database, cache, external calls
+├── aiox-ddd-archetype-lite-types             # Shared types: constants, response codes, exceptions
 ├── docs/dev-ops
 │   ├── environment/                          # Local MySQL and Redis; see its README.md
 │   └── app/                                  # Running the app as a container
-└── scaffold-lite                             # Maven archetype aixo-ddd-archetype-lite
+└── scaffold-lite                             # Maven archetype aiox-ddd-archetype-lite
     └── src/main/resources
         ├── META-INF/maven/archetype-metadata.xml   # Archetype descriptor: which files, and whether variables are replaced
         └── archetype-resources/                    # Template files used to generate new projects
@@ -79,13 +79,13 @@ app
    cd ../../..
    ```
 
-   `java InitEnv.java` creates separate random passwords and preserves an existing `.env`. When upgrading, follow the [environment guide](docs/dev-ops/environment/README.md) to add the two Redis passwords and check the existing MySQL accounts. The sample defaults to project `aixo-ddd-archetype-lite`, database `aixo_ddd_archetype_lite` and user `aixo_ddd`.
+   `java InitEnv.java` creates separate random passwords and preserves an existing `.env`. When upgrading, follow the [environment guide](docs/dev-ops/environment/README.md) to add the two Redis passwords and check the existing MySQL accounts. The sample defaults to project `aiox-ddd-archetype-lite`, database `aiox_ddd_archetype_lite` and user `aiox_ddd`.
 
 3. Build and run from the repository root. The default `dev` profile connects to the environment started in the previous step:
 
    ```shell
    mvn clean package
-   java -jar aixo-ddd-archetype-lite-app/target/aixo-ddd-archetype-lite-app.jar
+   java -jar aiox-ddd-archetype-lite-app/target/aiox-ddd-archetype-lite-app.jar
    ```
 
    The app serves HTTP on port `8091`. You can also run `Application` directly from your IDE.
@@ -125,14 +125,14 @@ To read and write Redis directly, inject the `StringRedisTemplate` that Spring B
 mvn -f scaffold-lite/pom.xml clean install
 ```
 
-During installation, Maven generates a temporary test project called `aixo-ddd` and runs `verify`. The MySQL and Redis tests are skipped by default, so you can install the archetype without Docker.
+During installation, Maven generates a temporary test project called `aiox-ddd` and runs `verify`. The MySQL and Redis tests are skipped by default, so you can install the archetype without Docker.
 
 ### 2. Generate the project
 
 Run this in the directory that will hold the new project. The example generates `order-service`:
 
 ```shell
-mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeCatalog=local" "-DarchetypeGroupId=dev.aixo" "-DarchetypeArtifactId=aixo-ddd-archetype-lite" "-DarchetypeVersion=2.5-SNAPSHOT" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
+mvn -B org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate "-DarchetypeCatalog=local" "-DarchetypeGroupId=dev.aiox" "-DarchetypeArtifactId=aiox-ddd-archetype-lite" "-DarchetypeVersion=2.5-SNAPSHOT" "-DgroupId=com.example" "-DartifactId=order-service" "-Dversion=1.0-SNAPSHOT" "-Dpackage=com.example.orders"
 cd order-service
 mvn clean package
 ```
@@ -150,7 +150,7 @@ mvn clean package
 - `docs/dev-ops`: the local environment and container scripts. In `.env.example`, `COMPOSE_PROJECT_NAME` is the `artifactId`, and `APP_DB_NAME` is the `artifactId` with `-` replaced by `_` (`order_service`), so several projects' environments can coexist. The app account is `app`.
 - `.gitignore`, which also ignores `docs/dev-ops/environment/.env`.
 - The executable JAR at `order-service-app/target/order-service-app.jar`.
-- Running `sh build.sh` in `order-service-app` builds the local image `aixo/order-service-app:1.0-SNAPSHOT`. The sample project uses `aixo/aixo-ddd-archetype-lite-app:1.0-SNAPSHOT`. Both use the Compose service name `app`.
+- Running `sh build.sh` in `order-service-app` builds the local image `aiox/order-service-app:1.0-SNAPSHOT`. The sample project uses `aiox/aiox-ddd-archetype-lite-app:1.0-SNAPSHOT`. Both use the Compose service name `app`.
 
 In IntelliJ IDEA, set the project SDK to JDK 25 and select the same Maven installation and local repository your terminal uses. More details are in [scaffold-lite/README.md](scaffold-lite/README.md) (in Chinese).
 
@@ -177,17 +177,17 @@ The sample and generated projects each declare `maven-archetype-plugin` once in 
   diff -r -x .env -x .env.example docs/dev-ops/environment scaffold-lite/src/main/resources/archetype-resources/docs/dev-ops/environment
   ```
 
-- Keep the image name and version in sync between the app module’s `build.sh` and `docs/dev-ops/app/docker-compose-1.0.yml`. Both `start.sh` and `stop.sh` delegate to Compose. The test project uses `aixo/aixo-ddd-app:1.0.0-SNAPSHOT`.
+- Keep the image name and version in sync between the app module’s `build.sh` and `docs/dev-ops/app/docker-compose-1.0.yml`. Both `start.sh` and `stop.sh` delegate to Compose. The test project uses `aiox/aiox-ddd-app:1.0.0-SNAPSHOT`.
 
 ### Testing the archetype
 
-[`archetype.properties`](scaffold-lite/src/test/resources/projects/basic/archetype.properties) sets the Maven coordinates `dev.aixo:aixo-ddd:1.0.0-SNAPSHOT` and Java base package `dev.aixo.scaffold` for the `basic` test project only. [`goal.txt`](scaffold-lite/src/test/resources/projects/basic/goal.txt) tells Maven to run `verify` after generation. When you create a project with `archetype:generate`, the command supplies its coordinates and package.
+[`archetype.properties`](scaffold-lite/src/test/resources/projects/basic/archetype.properties) sets the Maven coordinates `dev.aiox:aiox-ddd:1.0.0-SNAPSHOT` and Java base package `dev.aiox.scaffold` for the `basic` test project only. [`goal.txt`](scaffold-lite/src/test/resources/projects/basic/goal.txt) tells Maven to run `verify` after generation. When you create a project with `archetype:generate`, the command supplies its coordinates and package.
 
 To run the generated project's MySQL and Redis integration tests, make sure local ports `13306` and `6379` are free, then run these commands from the repository root.
 
 ```shell
 mvn -f scaffold-lite/pom.xml clean install
-cd scaffold-lite/target/test-classes/projects/basic/project/aixo-ddd
+cd scaffold-lite/target/test-classes/projects/basic/project/aiox-ddd
 cd docs/dev-ops/environment
 java InitEnv.java
 docker compose up -d --wait

@@ -1,0 +1,1 @@
+package dev.aiox.infrastructure.gateway.dto;

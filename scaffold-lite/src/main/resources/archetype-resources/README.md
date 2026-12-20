@@ -13,7 +13,7 @@ mvn clean verify
 java -jar ${artifactId}-app/target/${artifactId}-app.jar
 ```
 
-如需以容器运行，在 `${artifactId}-app` 目录执行 `sh build.sh` 构建镜像 `aixo/${artifactId}-app:${version}`，然后按[本地环境说明](docs/dev-ops/environment/README.zh-CN.md)启动 Compose 服务 `app`。
+如需以容器运行，在 `${artifactId}-app` 目录执行 `sh build.sh` 构建镜像 `aiox/${artifactId}-app:${version}`，然后按[本地环境说明](docs/dev-ops/environment/README.zh-CN.md)启动 Compose 服务 `app`。
 
 应用监听 8091。首次运行 `java InitEnv.java` 会创建包含独立随机密码的 `docs/dev-ops/environment/.env`，已有文件不会被覆盖。MySQL 首次启动时按顺序执行 `sql/` 下的脚本。Redis 使用 ACL，Spring Cache 默认 3 秒过期。
 

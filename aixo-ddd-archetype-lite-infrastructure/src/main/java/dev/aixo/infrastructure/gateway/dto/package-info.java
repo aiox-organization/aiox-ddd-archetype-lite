@@ -1,1 +1,0 @@
-package dev.aixo.infrastructure.gateway.dto;

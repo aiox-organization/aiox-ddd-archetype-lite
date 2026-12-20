@@ -3,14 +3,14 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>dev.aixo</groupId>
-    <artifactId>aixo-ddd-archetype-lite</artifactId>
+    <groupId>dev.aiox</groupId>
+    <artifactId>aiox-ddd-archetype-lite</artifactId>
     <version>2.5-SNAPSHOT</version>
     <packaging>maven-archetype</packaging>
 
-    <name>aixo-ddd-archetype-lite</name>
-    <description>Aixo lightweight DDD archetype for Spring Boot</description>
-    <url>https://github.com/aiox-organization/aixo-ddd-archetype-lite</url>
+    <name>aiox-ddd-archetype-lite</name>
+    <description>Aiox lightweight DDD archetype for Spring Boot</description>
+    <url>https://github.com/aiox-organization/aiox-ddd-archetype-lite</url>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
@@ -55,9 +55,9 @@
     </licenses>
 
     <scm>
-        <connection>scm:git:https://github.com/aiox-organization/aixo-ddd-archetype-lite.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com/aiox-organization/aixo-ddd-archetype-lite.git</developerConnection>
-        <url>https://github.com/aiox-organization/aixo-ddd-archetype-lite</url>
+        <connection>scm:git:https://github.com/aiox-organization/aiox-ddd-archetype-lite.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/aiox-organization/aiox-ddd-archetype-lite.git</developerConnection>
+        <url>https://github.com/aiox-organization/aiox-ddd-archetype-lite</url>
     </scm>
 
 </project>

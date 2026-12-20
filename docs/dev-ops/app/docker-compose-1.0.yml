@@ -1,8 +1,8 @@
 # 先启动 environment 并构建应用镜像。start.sh 和 stop.sh 复用此文件。
 services:
   app:
-    image: aixo/aixo-ddd-archetype-lite-app:1.0-SNAPSHOT
-    container_name: aixo-ddd-archetype-lite
+    image: aiox/aiox-ddd-archetype-lite-app:1.0-SNAPSHOT
+    container_name: aiox-ddd-archetype-lite
     restart: on-failure
     ports:
       - "127.0.0.1:${APP_PORT:-8091}:8091"
@@ -39,5 +39,5 @@ services:
 # -p 指定独立的应用项目名。自定义中间件项目名时可用 ENV_NETWORK 指向其网络。
 networks:
   environment:
-    name: ${ENV_NETWORK:-aixo-ddd-archetype-lite_my-network}
+    name: ${ENV_NETWORK:-aiox-ddd-archetype-lite_my-network}
     external: true
