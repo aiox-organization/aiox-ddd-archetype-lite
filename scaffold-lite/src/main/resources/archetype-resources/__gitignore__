@@ -41,5 +41,19 @@ build/
 **/data/log/
 /docs/dev-ops/app/log/
 
-# Docker 本地环境凭据
-/docs/dev-ops/environment/.env
+# 本地环境配置和密钥
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.dpapi
+*private*.asc
+settings.xml
+settings-security.xml
+id_rsa
+id_ed25519

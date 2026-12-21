@@ -26,6 +26,34 @@
             </extension>
         </extensions>
 
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>**/.env</exclude>
+                    <exclude>**/.env.*</exclude>
+                    <exclude>**/*.key</exclude>
+                    <exclude>**/*.pem</exclude>
+                    <exclude>**/*.p12</exclude>
+                    <exclude>**/*.pfx</exclude>
+                    <exclude>**/*.jks</exclude>
+                    <exclude>**/*.keystore</exclude>
+                    <exclude>**/*.dpapi</exclude>
+                    <exclude>**/*private*.asc</exclude>
+                    <exclude>**/settings.xml</exclude>
+                    <exclude>**/settings-security.xml</exclude>
+                    <exclude>**/id_rsa</exclude>
+                    <exclude>**/id_ed25519</exclude>
+                </excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <includes>
+                    <include>archetype-resources/docs/dev-ops/environment/.env.example</include>
+                </includes>
+            </resource>
+        </resources>
+
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
